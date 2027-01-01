@@ -19,9 +19,9 @@ def get_files_info(working_directory: str, directory: str=".") -> str:
                     print(f"  - {file_name}: file_size={file_size}, is_dir={file_isdir}") # Printing the results to the console for each file
                 return dir_data
             else: # Catches and returns invalid directory requests.
-                return print(ValueError(f'Error: Cannot list "{directory}" as it is outside the permitted working directory.'))
+                return ValueError(f'Error: Cannot list "{directory}" as it is outside the permitted working directory.')
         else:
-            return print(TypeError(f'Error: "{directory}" is not a directory'))
+            return TypeError(f'Error: "{directory}" is not a directory')
     except ValueError as e:
         print(f'Error: Invalid input directory ({directory}). Could not retrieve file information.')
     except TypeError as e:
@@ -29,3 +29,79 @@ def get_files_info(working_directory: str, directory: str=".") -> str:
     except Exception as e: # Catches all unexpected errors to prevent accidental bypass by the LLM.
         print(f'Error: Unexpected error occured: {e}')
         
+schema_get_files_info = {
+    "type": "function",
+    "function": {
+        "name": "get_files_info",
+        "description": "Lists files in a specified directory relative to the working directory, providing file size and directory status",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "directory": {
+                    "type": "string",
+                    "description": "Directory path to list files from, relative to the working directory (default is the working directory itself)",
+                },
+            },
+        },
+    },
+}
+schema_get_file_content = {
+    "type": "function",
+    "function": {
+        "name": "get_file_content",
+        "description": "Get all of the content from the file in the file_path. Use this any time the user asks for file content",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "file_path": {
+                    "type": "string",
+                    "description": "Gets the file path to pass to the function",
+                },
+            },
+            "required": ["file_path"]
+        },
+    },
+}
+schema_run_python_file = {
+    "type": "function",
+    "function": {
+        "name": "run_python_file",
+        "description": "Executes the file designated in the file_path. Use this any time user asks to run a file",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "file_path": {
+                    "type": "string",
+                    "description": "Gets the file path to pass to the function",
+                },
+                "args": {
+                    "type": "array",
+                    "items": {"type": "string"},
+                    "description": "Optional list of command-line arguments to pass to the script"
+                },
+            },
+            "required": ["file_path"]
+        },
+    },
+}
+schema_write_file = {
+    "type": "function",
+    "function": {
+        "name": "write_file",
+        "description": "Open and write to designated file, use this when asked to write to the file",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "file_path": {
+                    "type": "string",
+                    "description": "The file path to pass to the function as an argument",
+                },
+                "content": {
+                    "type": "string",
+                    "description": "Content or text that will be writen to the designated file"
+                },
+            },
+            "required": ["file_path", "content"],
+        },
+    },
+}

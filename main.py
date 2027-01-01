@@ -3,6 +3,10 @@ import os
 from dotenv import load_dotenv
 from openai import OpenAI
 import argparse
+import json
+
+from prompts import system_prompt
+from call_function import available_functions
 
 # Loading our env variables and establishing the link to the API key
 load_dotenv()
@@ -25,19 +29,35 @@ def chat():
     args = parser.parse_args()
 
     # Standard OpenAI semantics for LLM communications: Messangers role, Instructions, Content, ...ect
-    messages = [{"role": "user", "content": args.user_prompt},]
+    messages = [
+        {"role": "system", "content": system_prompt},
+        {"role": "user", "content": args.user_prompt},
+    ]
 
+    # Setting Openrouter tier, message, and model tuning.
     response = client.chat.completions.create(
         model="openrouter/free", # Selecting the free tier models on Open Routers platform.
-        messages=messages
+        messages=messages,
+        temperature=0,
+        tools=available_functions,
     )
-    if args.verbose: # Return LLM query data prior to the LLM response.
-        return f"User prompt: {args.user_prompt}\nPrompt tokens: {response.usage.prompt_tokens}\nResponse tokens: {response.usage.completion_tokens}\nResponse:\n{response.choices[0].message.content}"
-    else: # Just resturns the LLM response if --verbose is NOT called.
-        return f"Response:\n{response.choices[0].message.content}"
+    
+    # Checking if function tools are called, if so completing tool tasks before passing to the LLM.
+    message=response.choices[0].message
+    if message.tool_calls:
+        for tool_call in message.tool_calls:
+            function_args=json.loads(tool_call.function.arguments or "{}")
+            print(f"Calling function: {tool_call.function.name}({function_args})")
+            if args.verbose: # Return LLM query data prior to the LLM response.
+                print(f"User prompt: {args.user_prompt}\nPrompt tokens: {response.usage.prompt_tokens}\nResponse tokens: {response.usage.completion_tokens}")
+    else:
+        if args.verbose: # Return LLM query data prior to the LLM response.
+            print(f"User prompt: {args.user_prompt}\nPrompt tokens: {response.usage.prompt_tokens}\nResponse tokens: {response.usage.completion_tokens}\nResponse: {message.content}")
+        else: # Just resturns the LLM response if --verbose is NOT called.
+            print(f"Response:\n{response.choices[0].message.content}")
 
 def main():
-    print(chat())
+    chat()
 
 
 if __name__ == "__main__":
