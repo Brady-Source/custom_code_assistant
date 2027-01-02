@@ -26,3 +26,25 @@ def write_file(working_directory: str, file_path: str, content: str) -> str:
         print(TypeError(f'Error: "{working_directory}" is not a directory'))
     except Exception as e: # Catches all unexpected errors to prevent accidental bypass by the LLM.
         print(f'Error: Unexpected error occured: {e}')
+        
+schema_write_file = {
+    "type": "function",
+    "function": {
+        "name": "write_file",
+        "description": "Open and write to designated file, use this when asked to write to the file",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "file_path": {
+                    "type": "string",
+                    "description": "The file path to pass to the function as an argument",
+                },
+                "content": {
+                    "type": "string",
+                    "description": "Content or text that will be writen to the designated file"
+                },
+            },
+            "required": ["file_path", "content"],
+        },
+    },
+}

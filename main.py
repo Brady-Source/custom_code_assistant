@@ -6,7 +6,7 @@ import argparse
 import json
 
 from prompts import system_prompt
-from call_function import available_functions
+from call_function import available_functions, call_function
 
 # Loading our env variables and establishing the link to the API key
 load_dotenv()
@@ -46,10 +46,13 @@ def chat():
     message=response.choices[0].message
     if message.tool_calls:
         for tool_call in message.tool_calls:
-            function_args=json.loads(tool_call.function.arguments or "{}")
-            print(f"Calling function: {tool_call.function.name}({function_args})")
+            result_message = call_function(tool_call, args.verbose)
+            if not result_message['content']:
+                raise Exception("Error: The message content is empty.")
             if args.verbose: # Return LLM query data prior to the LLM response.
-                print(f"User prompt: {args.user_prompt}\nPrompt tokens: {response.usage.prompt_tokens}\nResponse tokens: {response.usage.completion_tokens}")
+                print(f"-> {result_message['content']}")
+            else:
+                print(result_message)
     else:
         if args.verbose: # Return LLM query data prior to the LLM response.
             print(f"User prompt: {args.user_prompt}\nPrompt tokens: {response.usage.prompt_tokens}\nResponse tokens: {response.usage.completion_tokens}\nResponse: {message.content}")
