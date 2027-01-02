@@ -1,5 +1,6 @@
 
 import os
+import sys
 from dotenv import load_dotenv
 from openai import OpenAI
 import argparse
@@ -34,30 +35,40 @@ def chat():
         {"role": "user", "content": args.user_prompt},
     ]
 
-    # Setting Openrouter tier, message, and model tuning.
-    response = client.chat.completions.create(
-        model="openrouter/free", # Selecting the free tier models on Open Routers platform.
-        messages=messages,
-        temperature=0,
-        tools=available_functions,
-    )
+    for _ in range(20):
+        # Setting Openrouter tier, message, and model tuning.
+        response = client.chat.completions.create(
+            model="openrouter/free", # Selecting the free tier models on Open Routers platform.
+            messages=messages,
+            temperature=0,
+            tools=available_functions,
+        )
     
-    # Checking if function tools are called, if so completing tool tasks before passing to the LLM.
-    message=response.choices[0].message
-    if message.tool_calls:
-        for tool_call in message.tool_calls:
-            result_message = call_function(tool_call, args.verbose)
-            if not result_message['content']:
-                raise Exception("Error: The message content is empty.")
+        # Checking if function tools are called, if so completing tool tasks before passing to the LLM.
+        message=response.choices[0].message
+        # Giving the model context on previous message by appending the last output to messages.
+        messages.append(message)
+        
+        if message.tool_calls:
+            for tool_call in message.tool_calls:
+                result_message = call_function(tool_call, args.verbose)
+                messages.append(result_message) 
+                if not result_message:
+                    raise Exception("Error: The message content is empty.")
+                if args.verbose: # Return LLM query data prior to the LLM response.
+                    print(f"-> {result_message['content']}")
+                else:
+                    print(result_message)
+        else:
             if args.verbose: # Return LLM query data prior to the LLM response.
-                print(f"-> {result_message['content']}")
-            else:
-                print(result_message)
+                print(f"User prompt: {args.user_prompt}\nPrompt tokens: {response.usage.prompt_tokens}\nResponse tokens: {response.usage.completion_tokens}\nResponse: {message.content}")
+                return
+            else: # Just resturns the LLM response if --verbose is NOT called.
+                print(f"Response:\n{response.choices[0].message.content}")
+                return
     else:
-        if args.verbose: # Return LLM query data prior to the LLM response.
-            print(f"User prompt: {args.user_prompt}\nPrompt tokens: {response.usage.prompt_tokens}\nResponse tokens: {response.usage.completion_tokens}\nResponse: {message.content}")
-        else: # Just resturns the LLM response if --verbose is NOT called.
-            print(f"Response:\n{response.choices[0].message.content}")
+        print("Error: All itterations completed with no final response.")
+        sys.exit(1)
 
 def main():
     chat()

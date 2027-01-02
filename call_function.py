@@ -31,16 +31,19 @@ def call_function(tool_call, verbose: bool = False) -> dict:
     else:
         print(f" - Calling function: {function_name}")
     if function_name not in function_map:
-        return {
+        result_obj = {
             "role": "tool",
             "tool_call_id": id,
             "content": f"Error: Unknown function: {function_name}",
         }
+        return result_obj
     else:
         function_args["working_directory"] = "./calculator"
         result = function_map[function_name](**function_args)
-        return {
+        result_json = json.dumps(result)
+        result_obj = {
             "role": "tool",
             "tool_call_id": id,
-            "content": result,
+            "content": result_json,
         }
+        return result_obj
